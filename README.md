@@ -30,3 +30,16 @@ Inside a controller:
 
   return Object
 ```
+
+### Aliases
+Just like the inclusion of custom aliases in Roblox, the framework also offers the same support. Aliases provide a shorter alternative for reaching the same path.
+```lua
+Controllers.alias({
+    Combat  = 'ReplicatedStorage/Game/Systems/Combat',
+    Data    = 'ServerScriptService/Core/Data/Main',
+})
+Controllers.new(Modules)
+
+const DataController  = Controllers:GetController('@Data')
+const SwordController = Controllers:Use('@Combat/Sword')
+```
