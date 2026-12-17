@@ -29,26 +29,26 @@ const Controllers	= {}
 const function GETPATHS(Child: Instance): (array<string>, size_t)
 	local Path: string			= Child.Name
 	const Paths: array<string>	= { Path }
-
+	
 	local Size: size_t			= 1
 	local Base: Instance		= Child.Parent :: Instance
-
+	
 	while const Parent: Instance = Base.Parent :: auto do
 		Path, Size	= Base.Name .. '/' .. Path, Size + 1
 		Paths[Size]	= Path
 		Base		= Parent
 	end
-
+	
 	return Paths, Size
 end
 
 const function BUILD(Module: ModuleScript, Paths: array<string>): auto
 	LOADING[Module]			= nil
-
+	
 	const Success: boolean, Result: auto = pcall(require, Module)
 	const Loaded: boolean	= Success and type(Result) == 'table'
 	local Controller: auto	= Result
-
+	
 	if const Reserve: auto = RESERVED[Module] then
 		RESERVED[Module]	= nil
 		if Loaded then
@@ -56,14 +56,14 @@ const function BUILD(Module: ModuleScript, Paths: array<string>): auto
 			Controller	= Reserve
 		end
 	end
-
+	
 	for _, Path: string in Paths do
 		if CONTROLLERS[Path] == nil then
 			MODULES[Path]	= nil
 			if Loaded then CONTROLLERS[Path] = Controller end
 		end
 	end
-
+	
 	if Loaded then
 		for Key: string, Method: auto in Result do
 			if type(Method) == 'function' then
@@ -76,10 +76,9 @@ const function BUILD(Module: ModuleScript, Paths: array<string>): auto
 				end
 			end
 		end
-
 		return Controller
 	end
-
+	
 	warn('[FAILED]:', Paths[#Paths], '-', if Success then 'returned ' .. typeof(Result) else Result)
 
 	return
@@ -87,12 +86,10 @@ end
 
 const function MISS(Name: string, Get: auto): auto
 	const Path: string	= LOADING[Name] or string.gsub(Name, '^@[^/]+', LOADING)
-
 	if Path == Name then
 		warn((if CONTROLLERS[Name] == false then '[AMBIGUOUS]: ' else '[NOT FOUND]: ') .. Name)
 		return
 	end
-
 	const Controller: auto	= Get(Controllers, Path)
 	CONTROLLERS[Name]		= CONTROLLERS[Path]
 	return Controller
@@ -136,7 +133,6 @@ function Controllers.new(Children: array<Instance>): ()
 				Count	+= 1
 				Queue[Count]	= Child
 				LOADING[Child], MODULES[Full]	= Paths, Child
-
 				for i: size_t = 1, Size - 1 do
 					const Path: string	= Paths[i]
 					if MODULES[Path] or CONTROLLERS[Path] ~= nil then
@@ -148,7 +144,6 @@ function Controllers.new(Children: array<Instance>): ()
 			end
 		end
 	end
-
 	for i: size_t = 1, Count do
 		const Child: ModuleScript	= Queue[i]
 		if const Paths: array<string> = LOADING[Child] then
@@ -176,16 +171,15 @@ end
 -- Calls the given method on every controller that has it.
 function Controllers:CallMethod(MethodName: string, ...: auto): ()
 	if const M: array<array<auto>> = METHODS[MethodName] then
-		const F: array<auto>, O: array<auto> = M[1], M[2]
-		for i: size_t = 1, #F do F[i](O[i], ...) end
+		const F: array<auto> = M[1]
+		for i: size_t, Controller: auto in M[2] do F[i](Controller, ...) end
 	end
 end
 
 -- Calls the given function on every controller that has it.
 function Controllers:CallFunction(MethodName: string, ...: auto): ()
 	if const M: array<array<auto>> = METHODS[MethodName] then
-		const F: array<auto> = M[1]
-		for i: size_t = 1, #F do F[i](...) end
+		for _, Function: auto in M[1] do Function(...) end
 	end
 end
 
